@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스쿨-에이드 (School-Aid) - 우리 학교 보건 도우미</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* 모바일 앱 프레임 느낌을 주기 위한 부드러운 전환 효과 */
+        .tab-content {
+            transition: opacity 0.2s ease-in-out;
+        }
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+        .emergency-pulse {
+            animation: pulse-red 2s infinite;
+        }
+    </style>
+</head>
+<body class="flex justify-center min-h-screen bg-slate-100 text-slate-800">
+
+    <!-- 모바일 앱 컨테이너 (최대 너비 제한으로 모바일 및 데스크톱 모두 최적화) -->
+    <div class="w-full max-w-md bg-white min-h-screen shadow-2xl flex flex-col relative overflow-x-hidden">
+        
+        <!-- 상단 헤더 -->
+        <header id="app-header" class="bg-emerald-600 text-white p-5 rounded-b-3xl shadow-md transition-colors duration-300 sticky top-0 z-20">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-2.5">
+                    <div class="bg-white text-emerald-600 w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-xl shadow-sm">
+                        <i class="fa-solid fa-kit-medical"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight">스쿨-에이드</h1>
+                        <p class="text-xs text-emerald-100">School-Aid 교내 응급처치 도우미</p>
+                    </div>
+                </div>
+                <button onclick="openEmergencyModal()" class="bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow flex items-center space-x-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-phone-volume animate-bounce"></i>
+                    <span>긴급호출</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 메인 콘텐츠 영역 -->
+        <main class="flex-1 p-5 pb-24 overflow-y-auto">
+
+            <!-- 탭 1: 홈 (증상 선택 화면) -->
+            <section id="view-home" class="tab-content space-y-5">
+                <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex items-start space-x-3">
+                    <i class="fa-solid fa-circle-info text-emerald-600 mt-1 text-lg"></i>
+                    <div class="text-sm text-emerald-900">
+                        <p class="font-bold mb-0.5">당황하지 마세요!</p>
+                        <p class="text-xs text-emerald-700 leading-relaxed">현재 겪고 있는 증상을 선택하면 1차 응급처치법과 위험 신호(Triage)를 바로 확인할 수 있습니다.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-base font-bold text-slate-700 mb-3 flex items-center">
+                        <span class="w-1.5 h-4 bg-emerald-500 rounded-full mr-2"></span>
+                        어떤 증상이 발생했나요?
+                    </h2>
+                    <!-- 다빈도 증상 6가지 그리드 -->
+                    <div id="symptom-grid" class="grid grid-cols-2 gap-3.5">
+                        <!-- 자바스크립트로 동적 생성됨 -->
+                    </div>
+                </div>
+
+                <!-- 빠른 보건실 안내 배너 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mt-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <span class="text-xs font-semibold text-slate-500">우리 학교 보건실 위치</span>
+                            <p class="text-sm font-bold text-slate-800 mt-0.5">본관 1층 중앙 현관 우측</p>
+                        </div>
+                        <button onclick="switchTab('aed')" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-3 py-2 rounded-xl transition">
+                            AED 위치 보기 <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 탭 1-2: 증상 상세 및 위험 신호(Red Flag) 판별 화면 -->
+            <section id="view-detail" class="hidden space-y-5">
+                <button onclick="backToHome()" class="inline-flex items-center text-sm font-semibold text-slate-500 hover:text-slate-800 py-1">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> 증상 목록으로 돌아가기
+                </button>
+
+                <!-- 선택된 증상 헤더 -->
+                <div class="flex items-center space-x-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div id="detail-icon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl bg-emerald-100 text-emerald-600"></div>
+                    <div>
+                        <span class="text-xs font-semibold text-emerald-600">표준 1차 응급처치 가이드</span>
+                        <h2 id="detail-title" class="text-xl font-bold text-slate-800">증상 이름</h2>
+                    </div>
+                </div>
+
+                <!-- 해야 할 행동 (Do) -->
+                <div class="bg-white border-2 border-emerald-100 rounded-2xl p-4 shadow-sm">
+                    <h3 class="text-sm font-bold text-emerald-700 mb-3 flex items-center">
+                        <i class="fa-solid fa-circle-check mr-2 text-base"></i> 반드시 해야 할 행동 (Do)
+                    </h3>
+                    <ul id="detail-dos" class="space-y-2.5 text-sm text-slate-700">
+                        <!-- 동적 생성 -->
+                    </ul>
+                </div>
+
+                <!-- 절대 하지 말아야 할 행동 (Don't) -->
+                <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4">
+                    <h3 class="text-sm font-bold text-amber-800 mb-2.5 flex items-center">
+                        <i class="fa-solid fa-triangle-exclamation mr-2 text-base"></i> 절대 하지 마세요 (Don't)
+                    </h3>
+                    <ul id="detail-donts" class="space-y-2 text-xs text-amber-900">
+                        <!-- 동적 생성 -->
+                    </ul>
+                </div>
+
+                <!-- 핵심 알고리즘: 응급도 판별(Triage) 위험 신호 체크리스트 -->
+                <div id="triage-box" class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 transition-all duration-300">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center">
+                            <i class="fa-solid fa-stethoscope mr-2 text-rose-500"></i> 위험 신호(Red Flag) 자가진단
+                        </h3>
+                        <span class="text-[11px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full font-semibold">중증도 분류</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-3">아래 항목 중 하나라도 해당된다면 즉시 체크하세요.</p>
+                    
+                    <div id="red-flag-list" class="space-y-2.5">
+                        <!-- 동적 체크박스 생성 -->
+                    </div>
+
+                    <!-- 판별 결과 출력 영역 (조건문 If-Then 결과) -->
+                    <div id="triage-result" class="mt-4 p-3.5 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-medium transition-all">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-solid fa-shield-heart text-lg text-emerald-600"></i>
+                            <div>
+                                <p class="font-bold">현재 상태: 경증 (안정 및 경과 관찰)</p>
+                                <p class="mt-0.5 text-emerald-800">위 처치법을 따르며 안정을 취하세요. 증상이 지속되면 보건실에 방문하세요.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 위험 신호 감지 시 활성화되는 긴급 연락 버튼 영역 -->
+                    <div id="emergency-action-area" class="hidden mt-3 space-y-2">
+                        <button onclick="openEmergencyModal()" class="w-full py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-lg flex items-center justify-center space-x-2 emergency-pulse transition">
+                            <i class="fa-solid fa-truck-medical"></i>
+                            <span>위험 신호 감지! 보건실 · 119 즉시 연결</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 탭 2: 사전 문진표 작성 화면 -->
+            <section id="view-chart" class="hidden space-y-5">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">보건실 방문 전 사전 문진표</h2>
+                    <p class="text-xs text-slate-500 mt-1">보건 선생님께 보여드릴 증상 카드를 미리 작성해 보세요.</p>
+                </div>
+
+                <form id="chart-form" onsubmit="generateChartCard(event)" class="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">학년 / 반 / 이름</label>
+                            <input type="text" id="chart-name" placeholder="예: 1학년 3반 김간호" required class="w-full p-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">증상 발생 시점</label>
+                            <select id="chart-time" class="w-full p-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-500">
+                                <option value="방금 전 (10분 이내)">방금 전 (10분 이내)</option>
+                                <option value="1시간 전쯤">1시간 전쯤</option>
+                                <option value="오늘 아침부터">오늘 아침부터</option>
+                                <option value="어제부터 지속됨">어제부터 지속됨</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">가장 불편한 증상 및 부위</label>
+                        <input type="text" id="chart-symptom" placeholder="예: 체육시간에 오른쪽 발목을 접질림" required class="w-full p-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">통증 정도 (1: 약함 ~ 10: 매우 심함)</label>
+                        <div class="flex items-center space-x-3">
+                            <input type="range" id="chart-pain" min="1" max="10" value="5" oninput="document.getElementById('pain-val').innerText = this.value" class="w-full accent-emerald-600">
+                            <span id="pain-val" class="font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg text-sm">5</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow transition">
+                        보건교사 전달용 문진 카드 생성
+                    </button>
+                </form>
+
+                <!-- 생성된 문진표 결과 카드 -->
+                <div id="chart-result-card" class="hidden bg-white border-2 border-emerald-500 rounded-2xl p-5 shadow-md space-y-3">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">학생 자가 문진표</span>
+                        <span id="res-timestamp" class="text-xs text-slate-400"></span>
+                    </div>
+                    <div class="space-y-1.5 text-sm">
+                        <p><span class="font-bold text-slate-500 w-20 inline-block">학생 정보:</span> <span id="res-name" class="font-bold text-slate-800"></span></p>
+                        <p><span class="font-bold text-slate-500 w-20 inline-block">발생 시점:</span> <span id="res-time" class="text-slate-800"></span></p>
+                        <p><span class="font-bold text-slate-500 w-20 inline-block">주요 증상:</span> <span id="res-symptom" class="text-slate-800 font-semibold"></span></p>
+                        <p><span class="font-bold text-slate-500 w-20 inline-block">통증 척도:</span> <span id="res-pain" class="font-bold text-rose-600"></span> / 10점</p>
+                    </div>
+                    <button onclick="copyChartText()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center justify-center space-x-1.5">
+                        <i class="fa-regular fa-copy"></i>
+                        <span id="copy-btn-text">문진 내용 텍스트로 복사하기</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 탭 3: 교내 AED 및 구급함 위치 안내 -->
+            <section id="view-aed" class="hidden space-y-5">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">교내 AED 및 응급장비 위치</h2>
+                    <p class="text-xs text-slate-500 mt-1">심정지 등 위급 상황 시 가장 가까운 자동심장충격기(AED)를 확인하세요.</p>
+                </div>
+
+                <!-- 교내 약도 일러스트 (SVG) -->
+                <div class="bg-slate-800 text-white p-4 rounded-2xl shadow-inner">
+                    <div class="text-xs text-slate-300 mb-2 flex justify-between">
+                        <span>우리 학교 1층 평면도 (예시)</span>
+                        <span class="text-rose-400 font-bold"><i class="fa-solid fa-heart-pulse mr-1"></i>AED 설치 구역</span>
+                    </div>
+                    <svg viewBox="0 0 360 180" class="w-full h-auto bg-slate-900 rounded-xl border border-slate-700 p-2">
+                        <!-- 본관 건물 -->
+                        <rect x="20" y="30" width="210" height="60" rx="8" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                        <text x="125" y="55" fill="#cbd5e1" font-size="12" font-weight="bold" text-anchor="middle">본관 1층 (교무실 · 행정실)</text>
+                        
+                        <!-- 보건실 표시 -->
+                        <rect x="165" y="65" width="55" height="20" rx="4" fill="#059669"/>
+                        <text x="192" y="79" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle">보건실</text>
+
+                        <!-- 본관 AED 위치 -->
+                        <circle cx="125" cy="75" r="10" fill="#e11d48"/>
+                        <text x="125" y="79" fill="#ffffff" font-size="9" font-weight="bold" text-anchor="middle">AED</text>
+
+                        <!-- 체육관 건물 -->
+                        <rect x="250" y="30" width="90" height="120" rx="8" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                        <text x="295" y="80" fill="#cbd5e1" font-size="12" font-weight="bold" text-anchor="middle">체육관</text>
+                        <text x="295" y="96" fill="#94a3b8" font-size="10" text-anchor="middle">(강당 입구)</text>
+
+                        <!-- 체육관 AED 위치 -->
+                        <circle cx="268" cy="130" r="10" fill="#e11d48"/>
+                        <text x="268" y="134" fill="#ffffff" font-size="9" font-weight="bold" text-anchor="middle">AED</text>
+
+                        <!-- 운동장 -->
+                        <rect x="20" y="105" width="210" height="45" rx="8" fill="#064e3b" fill-opacity="0.4" stroke="#059669" stroke-dasharray="4"/>
+                        <text x="125" y="132" fill="#6ee7b7" font-size="11" text-anchor="middle">운동장 및 조회대</text>
+                    </svg>
+                </div>
+
+                <!-- 상세 위치 리스트 -->
+                <div class="space-y-3">
+                    <div class="bg-white border border-slate-200 p-4 rounded-2xl flex items-center space-x-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold">
+                            <i class="fa-solid fa-heart-pulse text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800">1. 본관 1층 중앙 현관 로비</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">보건실 바로 옆 벽면 보관함 (24시간 개방)</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 p-4 rounded-2xl flex items-center space-x-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold">
+                            <i class="fa-solid fa-heart-pulse text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800">2. 체육관 1층 주출입구 우측</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">체육 수업 및 야외 활동 중 응급 상황 대비</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 p-4 rounded-2xl flex items-center space-x-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
+                            <i class="fa-solid fa-briefcase-medical text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800">3. 층별 이동식 구급함 비치 장소</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">각 층 교무실 및 과학실·가사실 내부 비치</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 하단 내비게이션 바 -->
+        <nav class="bg-white border-t border-slate-200 px-6 py-2.5 flex justify-around items-center sticky bottom-0 z-20">
+            <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center space-y-1 text-emerald-600 font-bold p-2 rounded-xl transition">
+                <i class="fa-solid fa-house-medical text-lg"></i>
+                <span class="text-[11px]">응급처치</span>
+            </button>
+            <button onclick="switchTab('chart')" id="nav-chart" class="flex flex-col items-center space-y-1 text-slate-400 hover:text-slate-600 font-medium p-2 rounded-xl transition">
+                <i class="fa-solid fa-clipboard-user text-lg"></i>
+                <span class="text-[11px]">사전 문진표</span>
+            </button>
+            <button onclick="switchTab('aed')" id="nav-aed" class="flex flex-col items-center space-y-1 text-slate-400 hover:text-slate-600 font-medium p-2 rounded-xl transition">
+                <i class="fa-solid fa-map-location-dot text-lg"></i>
+                <span class="text-[11px]">AED 위치</span>
+            </button>
+        </nav>
+
+        <!-- 긴급 연락 모달 창 (alert() 대체 커스텀 UI) -->
+        <div id="emergency-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4 transform transition-all">
+                <div class="text-center space-y-2">
+                    <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+                        <i class="fa-solid fa-phone-volume"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800">긴급 도움 요청하기</h3>
+                    <p class="text-xs text-slate-500">위급한 상황이라면 망설이지 말고 즉시 연락하세요.</p>
+                </div>
+
+                <div class="space-y-2.5">
+                    <a href="tel:119" class="flex items-center justify-between w-full p-4 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-bold shadow transition">
+                        <div class="flex items-center space-x-3">
+                            <i class="fa-solid fa-truck-medical text-xl"></i>
+                            <div class="text-left">
+                                <p class="text-sm">119 안전신고센터 바로걸기</p>
+                                <p class="text-[11px] text-rose-200 font-normal">의식 저하, 심한 출혈, 골절 의심 시</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+
+                    <a href="tel:02-000-0000" class="flex items-center justify-between w-full p-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold shadow transition">
+                        <div class="flex items-center space-x-3">
+                            <i class="fa-solid fa-user-nurse text-xl"></i>
+                            <div class="text-left">
+                                <p class="text-sm">우리 학교 보건실 직통 전화</p>
+                                <p class="text-[11px] text-emerald-100 font-normal">내선번호 104번 (본관 1층)</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                </div>
+
+                <button onclick="closeEmergencyModal()" class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm transition">
+                    닫기
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. 표준 응급처치 데이터베이스 (교육부 학교 응급상황 대응 가이드라인 및 대한적십자사 매뉴얼 기반)
+        const firstAidDatabase = [
+            {
+                id: 'nosebleed',
+                name: '코피 (비출혈)',
+                icon: 'fa-droplet',
+                color: 'bg-rose-100 text-rose-600',
+                desc: '코에서 피가 날 때',
+                dos: [
+                    '의자에 앉아 고개를 <strong>앞으로 약간 숙입니다.</strong> (피가 목으로 넘어가지 않게 함)',
+                    '엄지와 검지로 <strong>콧방울(말랑한 부위)을 10~15분간</strong> 지그시 압박합니다.',
+                    '입으로 숨을 쉬며 목으로 넘어온 피는 삼키지 말고 뱉어냅니다.',
+                    '콧등 주위에 차가운 물수건이나 얼음주머니를 대어 혈관을 수축시킵니다.'
+                ],
+                donts: [
+                    '고개를 뒤로 젖히지 마세요. (피가 기도로 넘어가거나 구토를 유발합니다)',
+                    '휴지로 콧속을 깊게 틀어막지 마세요. (뺄 때 점막이 다시 손상됩니다)'
+                ],
+                redFlags: [
+                    '15~20분 이상 지혈했는데도 피가 멈추지 않고 계속 흐른다.',
+                    '머리를 강하게 부딪힌 직후에 코피가 나기 시작했다.',
+                    '어지럼증이 심하거나 피를 너무 많이 삼켜 구토를 한다.'
+                ]
+            },
+            {
+                id: 'sprain',
+                name: '발목 염좌 (삠)',
+                icon: 'fa-crutch',
+                color: 'bg-blue-100 text-blue-600',
+                desc: '체육시간에 접질렸을 때',
+                dos: [
+                    '<strong>R (Rest):</strong> 즉시 활동을 멈추고 다친 발목을 움직이지 않게 안정을 취합니다.',
+                    '<strong>I (Ice):</strong> 부기와 통증을 줄이기 위해 15~20분간 냉찜질(얼음팩)을 합니다.',
+                    '<strong>C (Compression):</strong> 압박 붕대로 너무 꽉 조이지 않게 감아 고정합니다.',
+                    '<strong>E (Elevation):</strong> 누운 상태에서 다친 발목을 심장보다 높게 올립니다.'
+                ],
+                donts: [
+                    '다친 직후에 온찜질을 하거나 뜨거운 물에 담그지 마세요. (부종이 악화됩니다)',
+                    '무리하게 발목을 돌리거나 억지로 걸어보려 하지 마세요.'
+                ],
+                redFlags: [
+                    '발목 뼈 부위가 심하게 변형되었거나 뚝 하는 소리가 났다.',
+                    '발을 땅에 전혀 디딜 수 없고 극심한 통증이 지속된다.',
+                    '발가락 끝이 창백해지거나 감각이 무뎌지고 저리다.'
+                ]
+            },
+            {
+                id: 'abrasion',
+                name: '찰과상 · 베임',
+                icon: 'fa-bandage',
+                color: 'bg-amber-100 text-amber-600',
+                desc: '넘어져 긁히거나 베였을 때',
+                dos: [
+                    '먼저 흐르는 깨끗한 수돗물이나 생리식염수로 상처의 흙과 이물질을 씻어냅니다.',
+                    '깨끗한 거즈나 수건으로 상처 부위를 직접 눌러 5~10분간 지혈합니다.',
+                    '지혈 후 소독약으로 주변을 소독하고 습윤밴드 또는 거즈를 덮어 보호합니다.'
+                ],
+                donts: [
+                    '맨손이나 오염된 휴지로 상처 부위를 직접 만지지 마세요.',
+                    '상처에 박힌 유리 조각이나 큰 이물질을 억지로 뽑아내지 마세요.'
+                ],
+                redFlags: [
+                    '10분 이상 직접 압박해도 피가 뿜어져 나오듯 멈추지 않는다.',
+                    '상처가 깊게 벌어져 봉합(꿰맴)이 필요해 보인다.',
+                    '녹슨 금속이나 오염된 물체에 깊이 찔렸다.'
+                ]
+            },
+            {
+                id: 'burn',
+                name: '가벼운 화상',
+                icon: 'fa-fire-flame-curved',
+                color: 'bg-orange-100 text-orange-600',
+                desc: '뜨거운 물·실험기구에 데었을 때',
+                dos: [
+                    '즉시 <strong>흐르는 시원한 수돗물에 15~20분간</strong> 충분히 열기를 식힙니다.',
+                    '부어오르기 전에 반지, 시계, 팔찌 등 장신구를 조심스럽게 제거합니다.',
+                    '열기를 식힌 후 깨끗한 멸균 거즈나 랩으로 상처를 느슨하게 덮어 보호합니다.'
+                ],
+                donts: [
+                    '얼음을 피부에 직접 대지 마세요. (동상으로 조직이 더 손상됩니다)',
+                    '물집(수포)을 절대 터뜨리지 마세요. (세균 감염의 원인이 됩니다)',
+                    '된장, 소주, 버터, 연고 등을 함부로 바르지 마세요.'
+                ],
+                redFlags: [
+                    '화상 부위가 손바닥 크기 이상으로 넓거나 얼굴·관절 부위다.',
+                    '피부가 하얗거나 검게 변했으며 오히려 통증이 느껴지지 않는다(심부 화상).',
+                    '화학약품(실험실 산·염기 등)에 의한 화상이다.'
+                ]
+            },
+            {
+                id: 'stomachache',
+                name: '급성 복통',
+                icon: 'fa-person-dots-from-line',
+                color: 'bg-purple-100 text-purple-600',
+                desc: '배가 갑자기 아프거나 체했을 때',
+                dos: [
+                    '벨트나 꽉 조이는 교복 단추를 풀고 편안한 자세로 눕거나 기대어 쉽니다.',
+                    '무릎을 살짝 구부리고 옆으로 눕는 자세가 복부 긴장을 줄여줍니다.',
+                    '미지근한 물을 조금씩 마시며 탈수를 예방하고 상태를 관찰합니다.'
+                ],
+                donts: [
+                    '원인을 모르는 상태에서 진통제를 함부로 복용하지 마세요. (위급 질환의 신호를 가릴 수 있습니다)',
+                    '통증이 가라앉을 때까지 음식물이나 유제품, 탄산음료를 섭취하지 마세요.'
+                ],
+                redFlags: [
+                    '명치에서 시작된 통증이 오른쪽 아랫배로 이동하며 누를 때 극심하다(맹장염 의심).',
+                    '고열, 심한 구토, 설사, 혈변이 동반된다.',
+                    '배가 판자처럼 딱딱하게 굳어 있고 참을 수 없을 만큼 아프다.'
+                ]
+            },
+            {
+                id: 'headimpact',
+                name: '머리 부딪힘',
+                icon: 'fa-head-side-virus',
+                color: 'bg-teal-100 text-teal-600',
+                desc: '공에 맞거나 넘어져 머리를 부딪혔을 때',
+                dos: [
+                    '즉시 운동이나 활동을 중단하고 머리를 움직이지 않게 앉거나 눕습니다.',
+                    '혹이 나거나 부은 부위에 수건으로 감싼 얼음팩을 대어 찜질합니다.',
+                    '주변 친구나 선생님이 곁에서 의식 상태와 동공 반응을 주의 깊게 관찰합니다.'
+                ],
+                donts: [
+                    '부딪힌 직후 혼자서 귀가하거나 혼자 보건실로 걸어가지 않도록 합니다.',
+                    '수면을 취하게 두지 말고 의식이 명료한지 주기적으로 확인하세요.'
+                ],
+                redFlags: [
+                    '잠시라도 의식을 잃었거나 사고 전후의 기억이 나지 않는다.',
+                    '속이 울렁거려 토하거나 심한 어지럼증·시야 흐림이 나타난다.',
+                    '코나 귀에서 맑은 액체나 피가 흘러나온다.'
+                ]
+            }
+        ];
+
+        let currentSymptom = null;
+
+        // 2. 초기 렌더링: 증상 그리드 생성
+        function initApp() {
+            const grid = document.getElementById('symptom-grid');
+            grid.innerHTML = firstAidDatabase.map(item => `
+                <button onclick="selectSymptom('${item.id}')" class="bg-white hover:bg-emerald-50/50 border border-slate-200 hover:border-emerald-300 p-4 rounded-2xl text-left shadow-sm transition active:scale-95 flex flex-col justify-between h-32">
+                    <div class="w-10 h-10 rounded-xl ${item.color} flex items-center justify-center text-lg">
+                        <i class="fa-solid ${item.icon}"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm">${item.name}</h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">${item.desc}</p>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        // 3. 증상 선택 시 데이터베이스 조회 및 상세 화면 출력
+        function selectSymptom(id) {
+            currentSymptom = firstAidDatabase.find(s => s.id === id);
+            if (!currentSymptom) return;
+
+            // 화면 전환
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-detail').classList.remove('hidden');
+
+            // 상세 데이터 바인딩
+            const iconBox = document.getElementById('detail-icon');
+            iconBox.className = `w-12 h-12 rounded-2xl flex items-center justify-center text-2xl ${currentSymptom.color}`;
+            iconBox.innerHTML = `<i class="fa-solid ${currentSymptom.icon}"></i>`;
+            document.getElementById('detail-title').innerText = currentSymptom.name;
+
+            // Do 리스트
+            document.getElementById('detail-dos').innerHTML = currentSymptom.dos.map((text, idx) => `
+                <li class="flex items-start space-x-2.5">
+                    <span class="bg-emerald-600 text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <span class="leading-relaxed">${text}</span>
+                </li>
+            `).join('');
+
+            // Don't 리스트
+            document.getElementById('detail-donts').innerHTML = currentSymptom.donts.map(text => `
+                <li class="flex items-start space-x-2">
+                    <i class="fa-solid fa-xmark text-amber-600 mt-1 shrink-0"></i>
+                    <span class="leading-relaxed">${text}</span>
+                </li>
+            `).join('');
+
+            // 위험 신호(Red Flag) 체크리스트 생성
+            const flagContainer = document.getElementById('red-flag-list');
+            flagContainer.innerHTML = currentSymptom.redFlags.map((flag, idx) => `
+                <label class="flex items-start space-x-3 p-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:bg-rose-50/40 transition">
+                    <input type="checkbox" onchange="evaluateTriage()" class="red-flag-checkbox mt-0.5 w-4 h-4 accent-rose-600 rounded">
+                    <span class="text-xs text-slate-700 font-medium leading-snug">${flag}</span>
+                </label>
+            `).join('');
+
+            // 초기 상태 판별 실행
+            evaluateTriage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 4. 핵심 알고리즘: 조건문(If-Then)을 활용한 실시간 응급도(Triage) 판별
+        function evaluateTriage() {
+            const checkboxes = document.querySelectorAll('.red-flag-checkbox');
+            let checkedCount = 0;
+            checkboxes.forEach(cb => {
+                if (cb.checked) checkedCount++;
+            });
+
+            const header = document.getElementById('app-header');
+            const triageBox = document.getElementById('triage-box');
+            const triageResult = document.getElementById('triage-result');
+            const emergencyBtnArea = document.getElementById('emergency-action-area');
+
+            // If-Then 조건 분기
+            if (checkedCount > 0) {
+                // 위험 신호 1개 이상 감지 시 -> 붉은색 경고 전환 및 긴급 버튼 활성화
+                header.classList.remove('bg-emerald-600');
+                header.classList.add('bg-rose-600');
+
+                triageBox.classList.remove('bg-slate-50', 'border-slate-200');
+                triageBox.classList.add('bg-rose-50', 'border-rose-400');
+
+                triageResult.className = 'mt-4 p-3.5 rounded-xl bg-rose-600 text-white text-xs font-medium shadow-sm transition-all';
+                triageResult.innerHTML = `
+                    <div class="flex items-center space-x-2.5">
+                        <i class="fa-solid fa-triangle-exclamation text-xl animate-pulse"></i>
+                        <div>
+                            <p class="font-bold text-sm">경고: 즉시 의료적 처치가 필요합니다! (${checkedCount}개 해당)</p>
+                            <p class="mt-0.5 text-rose-100">자가 처치만으로 해결하기 어려운 위급 신호입니다. 즉시 선생님께 알리고 보건실 및 119에 연락하세요.</p>
+                        </div>
+                    </div>
+                `;
+                emergencyBtnArea.classList.remove('hidden');
+            } else {
+                // 위험 신호 미해당 시 -> 안정 및 경과 관찰 모드 유지
+                header.classList.remove('bg-rose-600');
+                header.classList.add('bg-emerald-600');
+
+                triageBox.classList.remove('bg-rose-50', 'border-rose-400');
+                triageBox.classList.add('bg-slate-50', 'border-slate-200');
+
+                triageResult.className = 'mt-4 p-3.5 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-medium transition-all';
+                triageResult.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-shield-heart text-lg text-emerald-600"></i>
+                        <div>
+                            <p class="font-bold">현재 상태: 경증 (안정 및 경과 관찰)</p>
+                            <p class="mt-0.5 text-emerald-800">위 처치법을 따르며 안정을 취하세요. 증상이 지속되면 보건실에 방문하세요.</p>
+                        </div>
+                    </div>
+                `;
+                emergencyBtnArea.classList.add('hidden');
+            }
+        }
+
+        // 홈으로 돌아가기
+        function backToHome() {
+            document.getElementById('view-detail').classList.add('hidden');
+            document.getElementById('view-home').classList.remove('hidden');
+            // 헤더 색상 복구
+            const header = document.getElementById('app-header');
+            header.classList.remove('bg-rose-600');
+            header.classList.add('bg-emerald-600');
+        }
+
+        // 하단 탭 전환
+        function switchTab(tabName) {
+            // 모든 섹션 숨기기
+            ['home', 'detail', 'chart', 'aed'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+
+            // 헤더 색상 복구
+            const header = document.getElementById('app-header');
+            header.classList.remove('bg-rose-600');
+            header.classList.add('bg-emerald-600');
+
+            // 선택된 탭 보이기
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            // 네비게이션 버튼 스타일 업데이트
+            ['home', 'chart', 'aed'].forEach(nav => {
+                const btn = document.getElementById(`nav-${nav}`);
+                if (nav === tabName) {
+                    btn.classList.remove('text-slate-400', 'font-medium');
+                    btn.classList.add('text-emerald-600', 'font-bold');
+                } else {
+                    btn.classList.remove('text-emerald-600', 'font-bold');
+                    btn.classList.add('text-slate-400', 'font-medium');
+                }
+            });
+        }
+
+        // 사전 문진표 생성
+        function generateChartCard(e) {
+            e.preventDefault();
+            const name = document.getElementById('chart-name').value;
+            const time = document.getElementById('chart-time').value;
+            const symptom = document.getElementById('chart-symptom').value;
+            const pain = document.getElementById('chart-pain').value;
+
+            const now = new Date();
+            const timeStr = `${now.getHours()}시 ${String(now.getMinutes()).padStart(2, '0')}분 작성`;
+
+            document.getElementById('res-timestamp').innerText = timeStr;
+            document.getElementById('res-name').innerText = name;
+            document.getElementById('res-time').innerText = time;
+            document.getElementById('res-symptom').innerText = symptom;
+            document.getElementById('res-pain').innerText = pain;
+
+            document.getElementById('chart-result-card').classList.remove('hidden');
+            document.getElementById('copy-btn-text').innerText = '문진 내용 텍스트로 복사하기';
+        }
+
+        // 문진표 텍스트 복사 (iframe 호환 execCommand 사용)
+        function copyChartText() {
+            const name = document.getElementById('res-name').innerText;
+            const time = document.getElementById('res-time').innerText;
+            const symptom = document.getElementById('res-symptom').innerText;
+            const pain = document.getElementById('res-pain').innerText;
+
+            const textToCopy = `[스쿨-에이드 사전 문진표]\n- 학생: ${name}\n- 발생시점: ${time}\n- 주요증상: ${symptom}\n- 통증정도: ${pain}/10점`;
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = textToCopy;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            document.getElementById('copy-btn-text').innerText = '복사 완료! (메시지나 메모장에 붙여넣기 하세요)';
+        }
+
+        // 긴급 모달 제어
+        function openEmergencyModal() {
+            document.getElementById('emergency-modal').classList.remove('hidden');
+        }
+
+        function closeEmergencyModal() {
+            document.getElementById('emergency-modal').classList.add('hidden');
+        }
+
+        // 페이지 로드 시 앱 초기화
+        window.onload = initApp;
+    </script>
+</body>
+</html>
